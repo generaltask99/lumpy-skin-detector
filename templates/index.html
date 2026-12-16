@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumpy Skin Disease Detection System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.15);
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.05) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .header {
+            padding: 2.5rem 1.5rem 1rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #0f172a;
+            background: linear-gradient(135deg, #0f172a 40%, #4338ca 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.5rem;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .drop-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            background: #f8fafc;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: #f5f3ff;
+            box-shadow: 0 0 20px rgba(79, 70, 229, 0.08);
+        }
+
+        .upload-icon {
+            width: 56px;
+            height: 56px;
+            stroke: #4f46e5;
+            margin-bottom: 1rem;
+            transition: transform 0.3s;
+        }
+
+        .drop-zone:hover .upload-icon {
+            transform: translateY(-4px);
+        }
+
+        .drop-zone-text {
+            font-size: 1rem;
+            color: var(--text-main);
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        .drop-zone-sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .preview-container {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 240px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: background 0.2s;
+        }
+
+        .remove-btn:hover {
+            background: var(--danger);
+        }
+
+        .btn-predict {
+            margin-top: 1.5rem;
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.35);
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-predict:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(79, 70, 229, 0.45);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Result Panel */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+
+        .result-content {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 1.25rem;
+            border-radius: 12px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-danger {
+            background: var(--danger-bg);
+            border: 1px solid #fecaca;
+            color: #dc2626;
+        }
+
+        .status-success {
+            background: var(--success-bg);
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+        }
+
+        .metric-group {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.35rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .meta-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+
+        .advice-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid var(--primary);
+            padding: 0.85rem 1rem;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+            color: #334155;
+            margin-top: 1rem;
+            line-height: 1.5;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .model-select-group {
+            margin-bottom: 1.25rem;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+        }
+
+        .model-select-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.6rem;
+        }
+
+        .model-select-label {
+            font-size: 0.85rem;
+            color: #475569;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .model-select-dropdown {
+            width: 100%;
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.95rem center;
+            background-size: 18px 18px;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 0.75rem 2.75rem 0.75rem 1rem;
+            font-size: 0.94rem;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .model-select-dropdown:hover, .model-select-dropdown:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+        }
+
+        .model-select-dropdown option {
+            background: #ffffff;
+            color: #0f172a;
+            font-weight: 500;
+        }
+
+        /* Custom Dropdown for Cow Profile */
+        .custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-select-trigger {
+            width: 100%;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 0.65rem 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .custom-select-trigger:hover,
+        .custom-select.open .custom-select-trigger {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+        }
+
+        .custom-select-left {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .custom-select-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #eef2ff;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .custom-select-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .custom-select-text {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .custom-select-title {
+            font-size: 0.93rem;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .custom-select-sub {
+            font-size: 0.77rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 0.1rem;
+        }
+
+        .custom-select-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .custom-select-chevron {
+            width: 18px;
+            height: 18px;
+            color: #64748b;
+            transition: transform 0.2s ease;
+        }
+
+        .custom-select.open .custom-select-chevron {
+            transform: rotate(180deg);
+            color: var(--primary);
+        }
+
+        .custom-select-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 14px;
+            box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.16);
+            z-index: 50;
+            max-height: 290px;
+            overflow-y: auto;
+            padding: 0.4rem;
+            animation: fadeIn 0.15s ease;
+        }
+
+        .custom-select.open .custom-select-menu {
+            display: block;
+        }
+
+        .custom-select-section {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #94a3b8;
+            padding: 0.45rem 0.65rem 0.25rem;
+        }
+
+        .custom-select-option {
+            width: 100%;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            padding: 0.55rem 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease;
+        }
+
+        .custom-select-option:hover {
+            background: #f1f5f9;
+        }
+
+        .custom-select-option.selected {
+            background: #eef2ff;
+        }
+
+        .custom-select-divider {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 0.35rem 0.4rem;
+        }
+
+        .model-desc-pill {
+            margin-top: 0.6rem;
+            font-size: 0.82rem;
+            color: #64748b;
+            line-height: 1.45;
+        }
+
+        /* Cow Profile & Progress Tracking Styles */
+        .cow-select-group {
+            margin-bottom: 1.25rem;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+        }
+
+        .cow-input-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 0.6rem;
+            margin-top: 0.65rem;
+        }
+
+        @media (max-width: 540px) {
+            .cow-input-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .text-input {
+            width: 100%;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .text-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+
+        .progress-banner {
+            margin-top: 1.25rem;
+            padding: 1rem 1.15rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+        }
+
+        .progress-banner.recovered, .progress-banner.healthy {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+
+        .progress-banner.improving {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1e40af;
+        }
+
+        .progress-banner.infected, .progress-banner.worsening {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+
+        /* History & Progress Section */
+        .history-section {
+            max-width: 1000px;
+            margin: 0 auto 4rem;
+            padding: 0 1.5rem;
+            width: 100%;
+        }
+
+        .history-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: #334155;
+            border: 1.5px solid #cbd5e1;
+            padding: 0.55rem 1rem;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f5f3ff;
+        }
+
+        .btn-danger-outline {
+            background: #ffffff;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            padding: 0.4rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-danger-outline:hover {
+            background: #fef2f2;
+        }
+
+        .cows-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .cow-card {
+            background: #ffffff;
+            border: 1.5px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            gap: 0.9rem;
+            align-items: center;
+        }
+
+        .cow-card:hover {
+            border-color: #a5b4fc;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.12);
+        }
+
+        .cow-card.active {
+            border-color: var(--primary);
+            background: #f5f3ff;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        }
+
+        .cow-thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .cow-thumb-placeholder {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .cow-card-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .cow-card-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cow-card-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.15rem;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-top: 0.4rem;
+        }
+
+        .pill-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .pill-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .pill-info { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        .pill-neutral { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin: 1.25rem 0;
+        }
+
+        @media (max-width: 640px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .compare-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem;
+        }
+
+        .compare-img {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin: 0.6rem 0;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+
+        .timeline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 0.9rem;
+        }
+
+        @media (max-width: 540px) {
+            .timeline-item {
+                flex-direction: column;
+            }
+        }
+
+        .timeline-img {
+            width: 110px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 10px;
+            cursor: pointer;
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .timeline-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-img {
+            max-width: 92vw;
+            max-height: 88vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Lumpy Skin Disease Detection System</h1>
+        <p>Sistem Klasifikasi Lesi Penyakit Kulit Sapi Berbasis Deep Learning.</p>
+    </header>
+
+    <main class="container">
+        <!-- Input Upload Section -->
+        <section class="card">
+            <h2 class="card-title">
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                Unggah Foto & Pilih Model
+            </h2>
+
+            <!-- Cow Profile Selection Box -->
+            <div class="cow-select-group">
+                <div class="model-select-header">
+                    <label class="model-select-label" for="cowDropdownTrigger">
+                        Profil Sapi (Simpan & Lacak Progres)
+                    </label>
+                </div>
+                <input type="hidden" id="cowSelect" value="new">
+                <div class="custom-select" id="cowDropdown">
+                    <button type="button" class="custom-select-trigger" id="cowDropdownTrigger" aria-expanded="false">
+                        <div class="custom-select-left">
+                            <div class="custom-select-icon" id="cowTriggerIcon">+</div>
+                            <div class="custom-select-text">
+                                <div class="custom-select-title" id="cowTriggerTitle">Daftarkan Sapi Baru</div>
+                                <div class="custom-select-sub" id="cowTriggerSub">Buat profil baru untuk memantau progres kesembuhan</div>
+                            </div>
+                        </div>
+                        <div class="custom-select-right">
+                            <span id="cowTriggerBadge" class="pill pill-neutral" style="margin-top: 0; display: none;"></span>
+                            <svg class="custom-select-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                    </button>
+                    <div class="custom-select-menu" id="cowDropdownMenu"></div>
+                </div>
+                <div id="newCowFields" class="cow-input-grid">
+                    <input type="text" id="newCowName" class="text-input" placeholder="Nama sapi (mis: Sapi Limosin 01)">
+                    <input type="text" id="newCowCode" class="text-input" placeholder="Kode/Tag (opsional, auto)">
+                </div>
+                <input type="text" id="inspectionNotes" class="text-input" style="margin-top: 0.6rem;" placeholder="Catatan kondisi hari ini (opsional, mis: Hari ke-1 ada benjolan)">
+            </div>
+
+            <!-- Model Selection Box -->
+            <div class="model-select-group">
+                <div class="model-select-header">
+                    <label class="model-select-label" for="modelSelect">
+                        Pilih Model AI
+                    </label>
+                </div>
+                <select id="modelSelect" class="model-select-dropdown">
+                    <option value="efficientnetb0" selected>EfficientNetB0 (Akurasi 87.38%)</option>
+                    <option value="mobilenetv2">MobileNetV2 (Akurasi 82.52%)</option>
+                    <option value="resnet50v2">ResNet50V2 (Akurasi 86.41%)</option>
+                </select>
+                <div id="modelBadgeDesc" class="model-desc-pill">
+                    <strong>EfficientNetB0</strong>: Akurasi uji (87.38%), AUC 0.9615, ukuran efisien ~18.2 MB.
+                </div>
+            </div>
+
+            <div class="drop-zone" id="dropZone">
+                <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="drop-zone-text">Seret & lepas foto di sini</p>
+                <p class="drop-zone-sub">atau klik untuk memilih file (PNG, JPG, JPEG)</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            </div>
+
+            <div class="preview-container" id="previewContainer">
+                <img id="previewImg" class="preview-img" alt="Pratinjau Gambar">
+                <button class="remove-btn" id="removeBtn" title="Hapus foto">✕</button>
+            </div>
+
+            <button class="btn-predict" id="predictBtn" disabled>
+                <span class="spinner" id="spinner"></span>
+                <span id="btnText">Klasifikasikan Gambar</span>
+            </button>
+        </section>
+
+        <!-- Result Section -->
+        <section class="card">
+            <h2 class="card-title">
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Hasil Diagnosis AI
+            </h2>
+
+            <div class="empty-state" id="emptyState">
+                <svg width="56" height="56" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" style="margin-bottom: 1rem;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <p>Silakan unggah foto kulit sapi untuk melihat probabilitas dan rekomendasi klinis.</p>
+            </div>
+
+            <div class="result-content" id="resultContent">
+                <div id="statusBadge" class="status-badge">
+                    <!-- Dynamic Badge -->
+                </div>
+
+                <div class="metric-group">
+                    <div class="metric-label">
+                        <span>Tingkat Kepastian (Confidence)</span>
+                        <strong id="confidenceVal" style="color: #0f172a; font-size: 1rem;">0%</strong>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="confidenceBar" class="progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="metric-group">
+                    <div class="metric-label">
+                        <span>Probabilitas Lumpy Skin</span>
+                        <span id="probLumpy" style="color: #0f172a; font-weight: 600;">0.00%</span>
+                    </div>
+                    <div class="metric-label" style="margin-top: 0.5rem;">
+                        <span>Probabilitas Normal Skin</span>
+                        <span id="probNormal" style="color: #0f172a; font-weight: 600;">0.00%</span>
+                    </div>
+                </div>
+
+                <div class="advice-box" id="adviceBox">
+                    <!-- Rekomendasi Klinis Dinamis -->
+                </div>
+
+                <div class="progress-banner" id="resultProgressBanner" style="display: none;">
+                    <!-- Status Progres Sapi -->
+                </div>
+
+                <div class="meta-stats">
+                    <span id="modelUsedStat" style="color: #4f46e5; font-weight: 600;">Model: EfficientNetB0</span>
+                    <span id="latencyStat">Latency: -- ms</span>
+                    <span>Backend: FastAPI</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Riwayat & Progres Kesembuhan Sapi -->
+    <section class="history-section" id="historySection">
+        <div class="card">
+            <div class="history-header">
+                <div>
+                    <h2 class="card-title" style="margin-bottom: 0.25rem;">
+                        <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Riwayat Foto & Progres Kesembuhan Sapi
+                    </h2>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Tersimpan di Neon PostgreSQL. Pilih sapi untuk membandingkan foto awal dengan kondisi terbaru.
+                    </p>
+                </div>
+                <button class="btn-secondary" id="refreshCowsBtn" type="button">
+                    ↻ Muat Ulang Data
+                </button>
+            </div>
+
+            <div id="cowsEmptyState" style="text-align: center; padding: 2rem 1rem; color: var(--text-muted);">
+                Belum ada data sapi tersimpan. Unggah foto dan pilih <strong>+ Daftarkan Sapi Baru</strong> di atas untuk mulai melacak progres.
+            </div>
+
+            <div class="cows-grid" id="cowsGrid"></div>
+
+            <div id="cowDetailPanel" style="display: none; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                <div class="history-header" style="margin-bottom: 0.75rem;">
+                    <div>
+                        <h3 id="detailCowTitle" style="font-size: 1.25rem; font-weight: 800; color: #0f172a;"></h3>
+                        <p id="detailCowMeta" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;"></p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn-secondary" id="uploadForCowBtn" type="button">+ Unggah Foto Progres Sapi Ini</button>
+                        <button class="btn-danger-outline" id="deleteCowBtn" type="button">Hapus Profil</button>
+                    </div>
+                </div>
+
+                <div id="detailProgressBanner" class="progress-banner" style="margin-top: 0.5rem;"></div>
+
+                <div id="comparisonSection" style="display: none;">
+                    <h4 style="font-size: 0.95rem; font-weight: 700; margin-top: 1.25rem; color: #334155;">
+                        Perbandingan Foto Awal vs Foto Terbaru
+                    </h4>
+                    <div class="comparison-grid" id="comparisonGrid"></div>
+                </div>
+
+                <h4 style="font-size: 0.95rem; font-weight: 700; margin-top: 1.25rem; color: #334155;">
+                    Timeline Pemeriksaan
+                </h4>
+                <div class="timeline-list" id="timelineList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Preview Foto Penuh -->
+    <div class="modal-overlay" id="imageModal" onclick="this.classList.remove('open')">
+        <img id="modalImg" class="modal-img" src="" alt="Foto Sapi">
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImg = document.getElementById('previewImg');
+        const removeBtn = document.getElementById('removeBtn');
+        const predictBtn = document.getElementById('predictBtn');
+        const btnText = document.getElementById('btnText');
+        const spinner = document.getElementById('spinner');
+        const emptyState = document.getElementById('emptyState');
+        const resultContent = document.getElementById('resultContent');
+        const statusBadge = document.getElementById('statusBadge');
+        const confidenceVal = document.getElementById('confidenceVal');
+        const confidenceBar = document.getElementById('confidenceBar');
+        const probLumpy = document.getElementById('probLumpy');
+        const probNormal = document.getElementById('probNormal');
+        const adviceBox = document.getElementById('adviceBox');
+        const latencyStat = document.getElementById('latencyStat');
+        const modelUsedStat = document.getElementById('modelUsedStat');
+        const modelSelect = document.getElementById('modelSelect');
+        const modelTag = document.getElementById('modelTag');
+        const modelBadgeDesc = document.getElementById('modelBadgeDesc');
+        const cowSelect = document.getElementById('cowSelect');
+        const cowDropdown = document.getElementById('cowDropdown');
+        const cowDropdownTrigger = document.getElementById('cowDropdownTrigger');
+        const cowDropdownMenu = document.getElementById('cowDropdownMenu');
+        const cowTriggerIcon = document.getElementById('cowTriggerIcon');
+        const cowTriggerTitle = document.getElementById('cowTriggerTitle');
+        const cowTriggerSub = document.getElementById('cowTriggerSub');
+        const cowTriggerBadge = document.getElementById('cowTriggerBadge');
+        const newCowFields = document.getElementById('newCowFields');
+        const newCowName = document.getElementById('newCowName');
+        const newCowCode = document.getElementById('newCowCode');
+        const inspectionNotes = document.getElementById('inspectionNotes');
+        const resultProgressBanner = document.getElementById('resultProgressBanner');
+        const cowsGrid = document.getElementById('cowsGrid');
+        const cowsEmptyState = document.getElementById('cowsEmptyState');
+        const cowDetailPanel = document.getElementById('cowDetailPanel');
+        const detailCowTitle = document.getElementById('detailCowTitle');
+        const detailCowMeta = document.getElementById('detailCowMeta');
+        const detailProgressBanner = document.getElementById('detailProgressBanner');
+        const comparisonSection = document.getElementById('comparisonSection');
+        const comparisonGrid = document.getElementById('comparisonGrid');
+        const timelineList = document.getElementById('timelineList');
+        const refreshCowsBtn = document.getElementById('refreshCowsBtn');
+        const uploadForCowBtn = document.getElementById('uploadForCowBtn');
+        const deleteCowBtn = document.getElementById('deleteCowBtn');
+        const imageModal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImg');
+
+        let activeCowId = null;
+        let cachedCows = [];
+
+        function openImageModal(url) {
+            modalImg.src = url;
+            imageModal.classList.add('open');
+        }
+
+        function formatDateId(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            return d.toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function getProgressPillClass(status) {
+            if (status === 'recovered' || status === 'healthy') return 'pill-success';
+            if (status === 'improving') return 'pill-info';
+            if (status === 'infected' || status === 'worsening') return 'pill-danger';
+            return 'pill-neutral';
+        }
+
+        function setCowSelection(val) {
+            cowSelect.value = val;
+            toggleCowFields();
+            updateCowTriggerDisplay();
+            renderCowDropdownMenu();
+            cowDropdown.classList.remove('open');
+            cowDropdownTrigger.setAttribute('aria-expanded', 'false');
+        }
+
+        function updateCowTriggerDisplay() {
+            const val = cowSelect.value;
+            if (val === 'new') {
+                cowTriggerIcon.innerHTML = '+';
+                cowTriggerIcon.style.background = '#eef2ff';
+                cowTriggerIcon.style.color = '#4f46e5';
+                cowTriggerTitle.textContent = 'Daftarkan Sapi Baru';
+                cowTriggerSub.textContent = 'Buat profil baru untuk memantau progres kesembuhan';
+                cowTriggerBadge.style.display = 'none';
+            } else if (val === '') {
+                cowTriggerIcon.innerHTML = '⚡';
+                cowTriggerIcon.style.background = '#f1f5f9';
+                cowTriggerIcon.style.color = '#475569';
+                cowTriggerTitle.textContent = 'Tanpa Simpan (Cek Cepat)';
+                cowTriggerSub.textContent = 'Diagnosis langsung tanpa menyimpan ke database';
+                cowTriggerBadge.style.display = 'none';
+            } else {
+                const cow = cachedCows.find(c => String(c.id) === String(val));
+                if (cow) {
+                    if (cow.latest_inspection) {
+                        cowTriggerIcon.innerHTML = `<img src="${cow.latest_inspection.image_url}" alt="${cow.name}">`;
+                    } else {
+                        cowTriggerIcon.innerHTML = '🐄';
+                    }
+                    cowTriggerTitle.textContent = cow.name;
+                    cowTriggerSub.textContent = `${cow.cow_code} • ${cow.total_inspections} foto tersimpan`;
+                    const prog = cow.progress || {};
+                    cowTriggerBadge.textContent = prog.label || 'Baru';
+                    cowTriggerBadge.className = `pill ${getProgressPillClass(prog.status)}`;
+                    cowTriggerBadge.style.marginTop = '0';
+                    cowTriggerBadge.style.display = 'inline-block';
+                }
+            }
+        }
+
+        function renderCowDropdownMenu() {
+            const currentVal = cowSelect.value;
+            let html = `
+                <button type="button" class="custom-select-option ${currentVal === 'new' ? 'selected' : ''}" data-val="new">
+                    <div class="custom-select-left">
+                        <div class="custom-select-icon">+</div>
+                        <div class="custom-select-text">
+                            <div class="custom-select-title">Daftarkan Sapi Baru</div>
+                            <div class="custom-select-sub">Buat profil baru untuk pantau progres</div>
+                        </div>
+                    </div>
+                </button>
+                <button type="button" class="custom-select-option ${currentVal === '' ? 'selected' : ''}" data-val="">
+                    <div class="custom-select-left">
+                        <div class="custom-select-icon" style="background:#f1f5f9;color:#475569;">⚡</div>
+                        <div class="custom-select-text">
+                            <div class="custom-select-title">Tanpa Simpan (Cek Cepat)</div>
+                            <div class="custom-select-sub">Hanya klasifikasi tanpa simpan riwayat</div>
+                        </div>
+                    </div>
+                </button>
+            `;
+
+            if (cachedCows.length > 0) {
+                html += `<div class="custom-select-divider"></div>`;
+                html += `<div class="custom-select-section">Sapi Terdaftar (${cachedCows.length})</div>`;
+                cachedCows.forEach(c => {
+                    const isSelected = String(c.id) === String(currentVal);
+                    const prog = c.progress || {};
+                    const pillClass = getProgressPillClass(prog.status);
+                    const iconHtml = c.latest_inspection
+                        ? `<img src="${c.latest_inspection.image_url}" alt="${c.name}">`
+                        : `🐄`;
+                    html += `
+                        <button type="button" class="custom-select-option ${isSelected ? 'selected' : ''}" data-val="${c.id}">
+                            <div class="custom-select-left">
+                                <div class="custom-select-icon">${iconHtml}</div>
+                                <div class="custom-select-text">
+                                    <div class="custom-select-title">${c.name}</div>
+                                    <div class="custom-select-sub">${c.cow_code} • ${c.total_inspections} foto</div>
+                                </div>
+                            </div>
+                            <span class="pill ${pillClass}" style="margin-top:0; flex-shrink:0;">${prog.label || 'Baru'}</span>
+                        </button>
+                    `;
+                });
+            }
+
+            cowDropdownMenu.innerHTML = html;
+            cowDropdownMenu.querySelectorAll('.custom-select-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setCowSelection(btn.getAttribute('data-val'));
+                });
+            });
+        }
+
+        cowDropdownTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = cowDropdown.classList.toggle('open');
+            cowDropdownTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!cowDropdown.contains(e.target)) {
+                cowDropdown.classList.remove('open');
+                cowDropdownTrigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        function toggleCowFields() {
+            const val = cowSelect.value;
+            newCowFields.style.display = (val === 'new') ? 'grid' : 'none';
+            inspectionNotes.style.display = (val === '') ? 'none' : 'block';
+        }
+
+        toggleCowFields();
+        renderCowDropdownMenu();
+
+        async function loadCows(preserveSelection = true) {
+            try {
+                const res = await fetch('/api/cows');
+                if (!res.ok) return;
+                const data = await res.json();
+                const cows = data.cows || [];
+                cachedCows = cows;
+
+                const prevSelectVal = cowSelect.value;
+                const stillExists = cows.some(c => String(c.id) === String(prevSelectVal));
+                if (!preserveSelection || (prevSelectVal !== 'new' && prevSelectVal !== '' && !stillExists)) {
+                    cowSelect.value = 'new';
+                }
+
+                toggleCowFields();
+                updateCowTriggerDisplay();
+                renderCowDropdownMenu();
+                renderCowsGrid(cows);
+
+                if (activeCowId && cows.some(c => c.id === activeCowId)) {
+                    await loadCowDetail(activeCowId);
+                } else if (cows.length > 0 && !activeCowId) {
+                    await loadCowDetail(cows[0].id);
+                } else if (cows.length === 0) {
+                    activeCowId = null;
+                    cowDetailPanel.style.display = 'none';
+                }
+            } catch (err) {
+                console.warn('Gagal memuat daftar sapi:', err);
+            }
+        }
+
+        function renderCowsGrid(cows) {
+            cowsGrid.innerHTML = '';
+            if (cows.length === 0) {
+                cowsEmptyState.style.display = 'block';
+                return;
+            }
+            cowsEmptyState.style.display = 'none';
+
+            cows.forEach(cow => {
+                const card = document.createElement('div');
+                card.className = `cow-card ${cow.id === activeCowId ? 'active' : ''}`;
+                const thumbHtml = cow.latest_inspection
+                    ? `<img class="cow-thumb" src="${cow.latest_inspection.image_url}" alt="${cow.name}">`
+                    : `<div class="cow-thumb-placeholder">No Foto</div>`;
+                const pillClass = getProgressPillClass(cow.progress?.status);
+                card.innerHTML = `
+                    ${thumbHtml}
+                    <div class="cow-card-info">
+                        <div class="cow-card-name">${cow.name}</div>
+                        <div class="cow-card-meta">${cow.cow_code} • ${cow.total_inspections} foto</div>
+                        <span class="pill ${pillClass}">${cow.progress?.label || 'Baru'}</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => loadCowDetail(cow.id));
+                cowsGrid.appendChild(card);
+            });
+        }
+
+        async function loadCowDetail(cowId) {
+            activeCowId = cowId;
+            document.querySelectorAll('.cow-card').forEach(el => el.classList.remove('active'));
+            // Re-highlight active card on next render or find matching
+            try {
+                const res = await fetch(`/api/cows/${cowId}`);
+                if (!res.ok) return;
+                const cow = await res.json();
+
+                cowDetailPanel.style.display = 'block';
+                detailCowTitle.textContent = `${cow.name} (${cow.cow_code})`;
+                detailCowMeta.textContent = `Total ${cow.total_inspections} pemeriksaan • Terdaftar ${formatDateId(cow.created_at)}`;
+
+                const prog = cow.progress || {};
+                detailProgressBanner.className = `progress-banner ${prog.status || ''}`;
+                detailProgressBanner.innerHTML = `<strong>Status Progres: ${prog.label || '-'}</strong><br><span style="font-size: 0.9rem;">${prog.message || ''}</span>`;
+
+                const list = cow.inspections || [];
+                if (list.length >= 2) {
+                    const latest = list[0];
+                    const first = list[list.length - 1];
+                    comparisonSection.style.display = 'block';
+                    comparisonGrid.innerHTML = `
+                        <div class="compare-box">
+                            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Foto Pertama (${formatDateId(first.inspected_at)})</div>
+                            <img class="compare-img" src="${first.image_url}" onclick="openImageModal('${first.image_url}')" alt="Foto Awal">
+                            <div><span class="pill ${first.prediction === 'lumpy_skin' ? 'pill-danger' : 'pill-success'}">${first.prediction === 'lumpy_skin' ? 'Lumpy Skin' : 'Normal Skin'}</span></div>
+                            <div style="font-size: 0.85rem; margin-top: 0.4rem;">Prob. Lumpy: <strong>${(first.prob_lumpy * 100).toFixed(1)}%</strong></div>
+                        </div>
+                        <div class="compare-box">
+                            <div style="font-size: 0.8rem; font-weight: 700; color: #4f46e5; text-transform: uppercase;">Foto Terbaru (${formatDateId(latest.inspected_at)})</div>
+                            <img class="compare-img" src="${latest.image_url}" onclick="openImageModal('${latest.image_url}')" alt="Foto Terbaru">
+                            <div><span class="pill ${latest.prediction === 'lumpy_skin' ? 'pill-danger' : 'pill-success'}">${latest.prediction === 'lumpy_skin' ? 'Lumpy Skin' : 'Normal Skin'}</span></div>
+                            <div style="font-size: 0.85rem; margin-top: 0.4rem;">Prob. Lumpy: <strong>${(latest.prob_lumpy * 100).toFixed(1)}%</strong></div>
+                        </div>
+                    `;
+                } else {
+                    comparisonSection.style.display = 'none';
+                }
+
+                timelineList.innerHTML = '';
+                list.forEach((ins, idx) => {
+                    const item = document.createElement('div');
+                    item.className = 'timeline-item';
+                    const isLumpy = ins.prediction === 'lumpy_skin';
+                    item.innerHTML = `
+                        <img class="timeline-img" src="${ins.image_url}" onclick="openImageModal('${ins.image_url}')" alt="Foto Pemeriksaan">
+                        <div class="timeline-body">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                <strong style="font-size: 0.95rem;">#${list.length - idx} • ${formatDateId(ins.inspected_at)}</strong>
+                                <button class="btn-danger-outline" onclick="deleteInspection(${ins.id})">Hapus</button>
+                            </div>
+                            <div style="margin-top: 0.3rem;">
+                                <span class="pill ${isLumpy ? 'pill-danger' : 'pill-success'}">${isLumpy ? '⚠️ Lumpy Skin' : '✅ Normal Skin (Sehat)'}</span>
+                                <span style="font-size: 0.84rem; color: #475569; margin-left: 0.5rem;">
+                                    Prob. Lumpy: <strong>${(ins.prob_lumpy * 100).toFixed(1)}%</strong> • Confidence: <strong>${(ins.confidence * 100).toFixed(1)}%</strong> • Model: ${ins.model_used}
+                                </span>
+                            </div>
+                            ${ins.notes ? `<div style="font-size: 0.85rem; color: #334155; margin-top: 0.45rem; background: #ffffff; padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid #e2e8f0;">Catatan: ${ins.notes}</div>` : ''}
+                        </div>
+                    `;
+                    timelineList.appendChild(item);
+                });
+
+                // Refresh active highlight on cards
+                const allRes = await fetch('/api/cows');
+                if (allRes.ok) {
+                    const allData = await allRes.json();
+                    renderCowsGrid(allData.cows || []);
+                }
+            } catch (err) {
+                console.warn('Gagal memuat detail sapi:', err);
+            }
+        }
+
+        async function deleteInspection(insId) {
+            if (!confirm('Hapus foto pemeriksaan ini dari riwayat?')) return;
+            const res = await fetch(`/api/inspections/${insId}`, { method: 'DELETE' });
+            if (res.ok) {
+                await loadCows(true);
+            }
+        }
+
+        deleteCowBtn.addEventListener('click', async () => {
+            if (!activeCowId) return;
+            if (!confirm('Hapus profil sapi ini beserta seluruh riwayat fotonya?')) return;
+            const res = await fetch(`/api/cows/${activeCowId}`, { method: 'DELETE' });
+            if (res.ok) {
+                activeCowId = null;
+                setCowSelection('new');
+                await loadCows(false);
+            }
+        });
+
+        uploadForCowBtn.addEventListener('click', () => {
+            if (!activeCowId) return;
+            setCowSelection(String(activeCowId));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        refreshCowsBtn.addEventListener('click', () => loadCows(true));
+        loadCows(false);
+
+        const modelInfoMap = {
+            'efficientnetb0': {
+                desc: '<strong>EfficientNetB0</strong>: Akurasi uji (87.38%), AUC 0.9615, ukuran efisien ~18.2 MB.'
+            },
+            'mobilenetv2': {
+                desc: '<strong>MobileNetV2</strong>: Akurasi uji (82.52%), AUC 0.9286, ukuran efisien ~11.1 MB, latency ~27 ms.'
+            },
+            'resnet50v2': {
+                desc: '<strong>ResNet50V2</strong>: Akurasi uji (86.41%), AUC 0.9351, ukuran ~93.6 MB, latency ~41 ms.'
+            }
+        };
+
+        // Sinkronisasi otomatis metrik model dari endpoint /models
+        async function loadModelMetrics() {
+            try {
+                const response = await fetch('/models');
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!data || !data.models) return;
+
+                const modelTitles = {
+                    'efficientnetb0': 'EfficientNetB0',
+                    'mobilenetv2': 'MobileNetV2',
+                    'resnet50v2': 'ResNet50V2'
+                };
+
+                Object.keys(data.models).forEach(mid => {
+                    const info = data.models[mid];
+                    const bm = info.benchmark;
+                    const opt = modelSelect ? modelSelect.querySelector(`option[value="${mid}"]`) : null;
+
+                    if (bm && bm.accuracy !== undefined) {
+                        const accPct = (bm.accuracy * 100).toFixed(2);
+                        const aucVal = bm.roc_auc !== undefined ? bm.roc_auc.toFixed(4) : '-';
+                        const sizeMb = bm.file_size_mb !== undefined ? `${bm.file_size_mb.toFixed(1)} MB` : '';
+                        const latMs = bm.latency_ms !== undefined ? `${Math.round(bm.latency_ms)} ms` : '';
+
+                        if (opt) {
+                            const baseTitle = modelTitles[mid] || info.name;
+                            opt.textContent = `${baseTitle} (Akurasi ${accPct}%)`;
+                        }
+
+                        if (modelInfoMap[mid]) {
+                            const detailParts = [];
+                            if (accPct) detailParts.push(`Akurasi uji (${accPct}%)`);
+                            if (aucVal !== '-') detailParts.push(`AUC ${aucVal}`);
+                            if (sizeMb) detailParts.push(`ukuran efisien ~${sizeMb}`);
+                            if (latMs) detailParts.push(`latency ~${latMs}`);
+
+                            modelInfoMap[mid].desc = `<strong>${info.name}</strong>: ${detailParts.join(', ')}.`;
+                        }
+                    }
+                });
+
+                if (modelSelect && modelInfoMap[modelSelect.value]) {
+                    modelBadgeDesc.innerHTML = modelInfoMap[modelSelect.value].desc;
+                }
+            } catch (err) {
+                console.warn('Gagal memuat metrik model terbaru:', err);
+            }
+        }
+
+        loadModelMetrics();
+
+        if (modelSelect) {
+            modelSelect.addEventListener('change', () => {
+                const info = modelInfoMap[modelSelect.value];
+                if (info && modelBadgeDesc) {
+                    modelBadgeDesc.innerHTML = info.desc;
+                }
+            });
+        }
+
+        let selectedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Harap unggah file gambar yang valid!');
+                return;
+            }
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                previewContainer.style.display = 'block';
+                dropZone.style.display = 'none';
+                predictBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetUpload();
+        });
+
+        function resetUpload() {
+            selectedFile = null;
+            fileInput.value = '';
+            previewContainer.style.display = 'none';
+            dropZone.style.display = 'flex';
+            predictBtn.disabled = true;
+            emptyState.style.display = 'flex';
+            resultContent.style.display = 'none';
+        }
+
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            predictBtn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.textContent = 'Menganalisis...';
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            const selectedCowVal = cowSelect ? cowSelect.value : '';
+            if (selectedCowVal === 'new') {
+                const nameVal = newCowName.value.trim();
+                if (!nameVal) {
+                    alert('Harap isi Nama Sapi terlebih dahulu, atau pilih "Tanpa Simpan (Cek Cepat)".');
+                    predictBtn.disabled = false;
+                    spinner.style.display = 'none';
+                    btnText.textContent = 'Klasifikasikan Gambar';
+                    return;
+                }
+                formData.append('new_cow_name', nameVal);
+                if (newCowCode.value.trim()) {
+                    formData.append('new_cow_code', newCowCode.value.trim());
+                }
+                if (inspectionNotes.value.trim()) {
+                    formData.append('notes', inspectionNotes.value.trim());
+                }
+            } else if (selectedCowVal !== '') {
+                formData.append('cow_id', selectedCowVal);
+                if (inspectionNotes.value.trim()) {
+                    formData.append('notes', inspectionNotes.value.trim());
+                }
+            }
+
+            const chosenModel = modelSelect ? modelSelect.value : 'efficientnetb0';
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch(`/predict?model_id=${encodeURIComponent(chosenModel)}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Gagal memproses inferensi');
+                }
+
+                const data = await response.json();
+                const latency = Math.round(performance.now() - startTime);
+
+                displayResults(data, latency);
+
+                if (data.saved_cow) {
+                    activeCowId = data.saved_cow.id;
+                    newCowName.value = '';
+                    newCowCode.value = '';
+                    inspectionNotes.value = '';
+                    await loadCows(false);
+                    setCowSelection(String(data.saved_cow.id));
+                }
+            } catch (err) {
+                alert('Terjadi kesalahan: ' + err.message);
+            } finally {
+                predictBtn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = 'Klasifikasikan Gambar';
+            }
+        });
+
+        function displayResults(data, latency) {
+            emptyState.style.display = 'none';
+            resultContent.style.display = 'block';
+
+            const isLumpy = data.prediction === 'lumpy_skin';
+            const confPct = (data.confidence * 100).toFixed(2);
+
+            if (isLumpy) {
+                statusBadge.className = 'status-badge status-danger';
+                statusBadge.innerHTML = `⚠️ Terdeteksi: LUMPY SKIN DISEASE`;
+                confidenceBar.style.background = 'linear-gradient(90deg, #f87171, #ef4444)';
+                adviceBox.innerHTML = `<strong>Rekomendasi Klinis:</strong> Segera lakukan isolasi hewan ternak yang bergejala, laporkan ke dinas peternakan/dokter hewan setempat, dan lakukan desinfeksi kandang serta pembasmian vektor lalat/nyamuk.`;
+            } else {
+                statusBadge.className = 'status-badge status-success';
+                statusBadge.innerHTML = `✅ Terdeteksi: NORMAL SKIN (SEHAT)`;
+                confidenceBar.style.background = 'linear-gradient(90deg, #34d399, #10b981)';
+                adviceBox.innerHTML = `<strong>Status Sehat:</strong> Tidak ditemukan lesi nodul khas Lumpy Skin Disease. Tetap jaga sanitasi rutin dan protokol biosekuriti kandang.`;
+            }
+
+            confidenceVal.textContent = `${confPct}%`;
+            confidenceBar.style.width = `${confPct}%`;
+
+            probLumpy.textContent = `${(data.probabilities.lumpy_skin * 100).toFixed(2)}%`;
+            probNormal.textContent = `${(data.probabilities.normal_skin * 100).toFixed(2)}%`;
+            latencyStat.textContent = `Latency: ${data.inference_time_ms || latency} ms`;
+            if (modelUsedStat) {
+                modelUsedStat.textContent = `Model: ${data.model_used || data.model_id}`;
+            }
+
+            if (data.cow_progress && data.saved_cow) {
+                resultProgressBanner.style.display = 'block';
+                resultProgressBanner.className = `progress-banner ${data.cow_progress.status || ''}`;
+                resultProgressBanner.innerHTML = `
+                    <strong>Tersimpan untuk ${data.saved_cow.name} (${data.saved_cow.cow_code}) — ${data.cow_progress.label}</strong>
+                    <p style="font-size: 0.88rem; margin-top: 0.3rem;">${data.cow_progress.message}</p>
+                `;
+            } else {
+                resultProgressBanner.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

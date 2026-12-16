@@ -1,0 +1,29 @@
+[
+  {
+    "architecture": "mobilenetv2",
+    "val_loss": 0.22026382386684418,
+    "val_accuracy": 0.9313725233078003,
+    "val_auc": 0.9707589745521545,
+    "epochs_phase1": 9,
+    "epochs_phase2": 6,
+    "model_path": "C:\\Lumpy_Skin_Images_Dataset_v2\\models\\mobilenetv2_lumpy_best.keras"
+  },
+  {
+    "architecture": "efficientnetb0",
+    "val_loss": 0.28360167145729065,
+    "val_accuracy": 0.9215686321258545,
+    "val_auc": 0.942187488079071,
+    "epochs_phase1": 10,
+    "epochs_phase2": 5,
+    "model_path": "C:\\Lumpy_Skin_Images_Dataset_v2\\models\\efficientnetb0_lumpy_best.keras"
+  },
+  {
+    "architecture": "resnet50v2",
+    "val_loss": 0.34054890275001526,
+    "val_accuracy": 0.9019607901573181,
+    "val_auc": 0.9334821701049805,
+    "epochs_phase1": 8,
+    "epochs_phase2": 6,
+    "model_path": "C:\\Lumpy_Skin_Images_Dataset_v2\\models\\resnet50v2_lumpy_best.keras"
+  }
+]

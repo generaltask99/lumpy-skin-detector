@@ -1,0 +1,22 @@
+# Environment & Secrets (JANGAN di-push ke GitHub!)
+.env
+.env.*
+
+# Dataset Gambar Training (terlalu besar untuk repo)
+dataset_split/
+Lumpy_Skin/
+Normal_Skin/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

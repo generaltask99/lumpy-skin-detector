@@ -1,0 +1,10 @@
+.env
+.env.*
+.git/
+__pycache__/
+dataset_split/
+Lumpy_Skin/
+Normal_Skin/
+.venv/
+venv/
+*.pyc
