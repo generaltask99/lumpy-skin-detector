@@ -1,0 +1,404 @@
+====================================================================================================
+DOKUMENTASI ALUR KERJA DAN PANDUAN EKSEKUSI SISTEM PENELITIAN
+====================================================================================================
+
+JUDUL PENELITIAN:
+"Klasifikasi Penyakit Lumpy Skin Disease (LSD) pada Sapi Menggunakan CNN dengan Arsitektur 
+EfficientNetB0 Berbasis Website"
+
+Penulis/Pengembang : Tim Peneliti Sistem Klasifikasi LSD Veteriner
+Basis Teknologi    : Python 3.10+, TensorFlow/Keras, Scikit-Learn, FastAPI, Uvicorn, HTML5/CSS3
+Lokasi Repositori  : c:/Lumpy_Skin_Images_Dataset_v2/
+
+====================================================================================================
+DAFTAR ISI
+====================================================================================================
+1. LATAR BELAKANG DAN GAMBARAN UMUM SISTEM
+2. STRUKTUR DIREKTORI PROYEK
+3. ALUR KERJA SISTEM MENYELURUH (END-TO-END PIPELINE)
+4. RINCIAN EKSEKUSI TIAP SKRIP PYTHON
+   4.1 RUN 1 : python 01_split_and_augment.py
+   4.2 RUN 2 : python 02_train_comparison_models.py
+   4.3 RUN 3 : python 03_evaluate_test.py
+   4.4 RUN 4 : uvicorn app:app --reload (atau python app.py)
+5. HASIL BENCHMARK KOMPARATIF & JUSTIFIKASI EFFICIENTNETB0
+6. PANDUAN REPRODUKSI SISTEM (STEP-BY-STEP REPRODUCTION)
+7. KESIMPULAN ALUR PENELITIAN
+
+====================================================================================================
+1. LATAR BELAKANG DAN GAMBARAN UMUM SISTEM
+====================================================================================================
+Lumpy Skin Disease (LSD) adalah penyakit menular pada sapi yang disebabkan oleh Capripoxvirus, 
+ditandai dengan munculnya nodul/benjolan khas pada kulit, demam tinggi, penurunan produksi susu, 
+hingga kematian ternak. Deteksi dini secara visual sangat krusial guna mencegah penularan wabah 
+secara massal pada peternakan.
+
+Penelitian ini mengusulkan solusi cerdas berbasis Computer Vision menggunakan Deep Learning:
+- Model Utama: Convolutional Neural Network (CNN) arsitektur EfficientNetB0 dengan pendekatan 
+  Transfer Learning (ImageNet pre-trained) dua tahap (Feature Extraction dan Fine-Tuning).
+- Model Pembanding: MobileNetV2 (arsitektur ultra-ringan) dan ResNet50V2 (arsitektur residual dalam)
+  sebagai pembanding performa (multi-model benchmark).
+- Metodologi Ketat: Pembagian dataset dilakukan sebelum augmentasi untuk menjamin pencegahan 
+  Total Data Leakage (Holdout Validation & Test Set murni 100%).
+- Deployment: Backend API berkinerja tinggi berbasis FastAPI yang diintegrasikan dengan antarmuka 
+  website responsif, memungkinkan peternak/dokter hewan mengunggah foto lesi kulit sapi secara 
+  langsung dan mendapatkan hasil diagnosa real-time beserta rekomendasi medis veteriner.
+
+====================================================================================================
+2. STRUKTUR DIREKTORI PROYEK
+====================================================================================================
+c:/Lumpy_Skin_Images_Dataset_v2/
+├── Lumpy_Skin/                       # Direktori dataset mentah citra sapi positif LSD
+├── Normal_Skin/                      # Direktori dataset mentah citra sapi normal/sehat
+├── dataset_split/                    # Direktori hasil pemisahan & augmentasi (dibuat Run 1)
+│   ├── train/                        # Subset pelatihan (seimbang 1:1 setelah augmentasi)
+│   │   ├── lumpy_skin/
+│   │   └── normal_skin/
+│   ├── val/                          # Subset validasi (100% citra asli, tanpa augmentasi)
+│   │   ├── lumpy_skin/
+│   │   └── normal_skin/
+│   ├── test/                         # Subset pengujian independen (100% citra asli)
+│   │   ├── lumpy_skin/
+│   │   └── normal_skin/
+│   └── augmented_lumpy_raw/          # Arsip khusus citra sintetis hasil offline augmentation
+├── models/                           # Direktori output model, metrik, dan grafik visualisasi
+│   ├── efficientnetb0_lumpy_best.keras
+│   ├── mobilenetv2_lumpy_best.keras
+│   ├── resnet50v2_lumpy_best.keras
+│   ├── benchmark_summary.json
+│   ├── model_comparison_benchmark.json
+│   ├── evaluation_metrics.json
+│   └── *.png (grafik loss, akurasi, ROC curve, confusion matrix)
+├── templates/
+│   └── index.html                    # Antarmuka Web Dashboard Diagnosa LSD
+├── 01_split_and_augment.py           # Skrip Tahap 1: Data Splitting & Offline Augmentation
+├── 02_train_comparison_models.py     # Skrip Tahap 2: Pelatihan Model Transfer Learning & Tuning
+├── 03_evaluate_test.py               # Skrip Tahap 3: Evaluasi Komprehensif pada Data Test Murni
+├── app.py                            # Skrip Tahap 4: Backend API & Server Web FastAPI
+├── requirements.txt                  # Daftar pustaka & dependensi lingkungan Python
+└── DOKUMENTASI_ALUR_PROGRAM.txt      # File panduan dan dokumentasi teknis ini
+
+====================================================================================================
+3. ALUR KERJA SISTEM MENYELURUH (END-TO-END PIPELINE)
+====================================================================================================
+Secara metodologis, alur penelitian ini terbagi ke dalam 4 tahapan berurutan:
+
+[1. DATASET PREPARATION]
+     Raw Images (Lumpy_Skin vs Normal_Skin)
+                    |
+                    v
+[2. STRATIFIED SPLIT SEBELUM AUGMENTASI] -> 80% Train, 10% Val, 10% Test
+                    |
+                    +--> Validation Set (10% Murni Asli)
+                    +--> Test Set       (10% Murni Asli)
+                    +--> Train Set      (80% Asli)
+                                |
+                                v
+               [3. TARGETED OFFLINE AUGMENTATION]
+               Hanya diterapkan pada kelas minoritas (Lumpy Skin) di subset Train
+               hingga rasio kelas Train seimbang 1:1
+                                |
+                                v
+               [4. TWO-STAGE TRANSFER LEARNING]
+               - Tahap 1: Feature Extraction (Frozen Backbone, LR=1e-3)
+               - Tahap 2: Fine-Tuning (Unfreeze Top Layers, Frozen BN, LR=1e-5)
+               - EarlyStopping, ModelCheckpoint, & ReduceLROnPlateau
+                                |
+                                v
+               [5. INDEPENDENT TEST EVALUATION]
+               Pengujian model pada data Test Murni (Accuracy, Precision, Recall, F1, AUC, CM, Latency)
+                                |
+                                v
+               [6. WEB APPLICATION DEPLOYMENT]
+               Aplikasi Web Interaktif FastAPI (Upload Foto, Inferensi Real-Time, Saran Medis)
+
+====================================================================================================
+4. RINCIAN EKSEKUSI TIAP SKRIP PYTHON
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+4.1 RUN 1 : python 01_split_and_augment.py
+----------------------------------------------------------------------------------------------------
+A. PERINTAH:
+   python 01_split_and_augment.py
+
+B. KONDISI AWAL (PRASYARAT):
+   1. Dataset mentah hanya tersedia dalam dua folder utama: `Lumpy_Skin/` dan `Normal_Skin/`.
+   2. Terjadi ketimpangan jumlah data (Class Imbalance) yang signifikan di mana jumlah citra 
+      Normal Skin jauh melampaui jumlah citra Lumpy Skin.
+   3. Belum terdapat pemisahan data antara data latih (train), data validasi (val), dan data uji (test).
+
+C. KENAPA BUTUH DILAKUKAN PERINTAH INI (URGENSI & LATAR BELAKANG):
+   1. MENCEGAH DATA LEAKAGE: Kesalahan fatal dalam penelitian machine learning adalah melakukan 
+      augmentasi data sebelum membagi data. Jika augmentasi dilakukan di awal, maka variasi citra 
+      dari sumber yang sama dapat tersebar ke train set dan test set secara bersamaan, menyebabkan 
+      evaluasi model menjadi bias, palsu, dan mengalami over-optimistik. Oleh karena itu, data WAJIB 
+      dibagi terlebih dahulu (Splitting First).
+   2. MENGATASI KETIMPANGAN DATA (CLASS IMBALANCE): Jika model dilatih pada dataset yang timpang, 
+      model akan cenderung memprediksi kelas mayoritas (sapi normal), sehingga sensitivitas deteksi 
+      penyakit LSD menjadi sangat rendah (berbahaya di lapangan jika sapi sakit dianggap sehat).
+   3. MENJAMIN KEMURNIAN DATA VALIDASI & UJI: Data validasi dan data uji harus 100% merepresentasikan 
+      kondisi asli di dunia nyata (tanpa rekayasa augmentasi).
+
+D. TUJUAN PERINTAH:
+   1. Membagi dataset secara proporsional dan stratified menggunakan rasio 80% Train, 10% Validation, 
+      dan 10% Test dengan random seed yang terkunci (seed=42) agar reproducible.
+   2. Melakukan Targeted Offline Augmentation HANYA pada kelas minoritas (lumpy_skin) di dalam subset 
+      Train sampai jumlahnya setara 1:1 dengan kelas mayoritas (normal_skin).
+   3. Menerapkan transformasi geometrik dan fotometrik yang realistis untuk lesi kulit veteriner:
+      - Rotasi acak (-30 hingga +30 derajat)
+      - Horizontal Mirror (probabilitas 50%) & Vertical Flip (probabilitas 30%)
+      - Penyesuaian kecerahan (brightness jitter 0.85 - 1.20)
+      - Penyesuaian kontras (contrast jitter 0.85 - 1.20)
+      - Penyesuaian saturasi warna (color enhancement 0.90 - 1.15)
+      - Random Crop & Resize (simulasi zoom lesi 0.88 - 1.0)
+   4. Menyimpan citra augmentasi ke folder terpisah agar transparan dan dapat diaudit.
+
+E. OUTPUT / HASIL YANG DIHASILKAN:
+   1. Direktori `dataset_split/` yang terstruktur rapi:
+      - `dataset_split/train/lumpy_skin/`  : Berisi citra train asli + citra hasil augmentasi
+      - `dataset_split/train/normal_skin/` : Berisi citra train asli normal
+      - `dataset_split/val/lumpy_skin/`    : Citra validasi murni 100% asli
+      - `dataset_split/val/normal_skin/`   : Citra validasi murni 100% asli
+      - `dataset_split/test/lumpy_skin/`   : Citra uji murni 100% asli
+      - `dataset_split/test/normal_skin/`  : Citra uji murni 100% asli
+   2. Direktori `dataset_split/augmented_lumpy_raw/`: Arsip seluruh citra hasil augmentasi offline.
+   3. Log konsol yang merinci distribusi data sebelum dan sesudah augmentasi serta rasio 1:1.
+
+----------------------------------------------------------------------------------------------------
+4.2 RUN 2 : python 02_train_comparison_models.py
+----------------------------------------------------------------------------------------------------
+A. PERINTAH:
+   - Pelatihan Model Utama (EfficientNetB0):
+     python 02_train_comparison_models.py --arch efficientnetb0 --epochs_p1 10 --epochs_p2 8
+
+   - Pelatihan Seluruh Model Benchmark Sekaligus:
+     python 02_train_comparison_models.py --arch all --epochs_p1 10 --epochs_p2 8
+
+   - Opsi Model Lainnya:
+     python 02_train_comparison_models.py --arch mobilenetv2
+     python 02_train_comparison_models.py --arch resnet50v2
+
+B. KONDISI AWAL (PRASYARAT):
+   1. Skrip `01_split_and_augment.py` sudah sukses dijalankan.
+   2. Folder `dataset_split/train/` dan `dataset_split/val/` sudah terisi citra resolusi asli.
+   3. Folder `models/` siap menampung checkpoint bobot model dan grafik riwayat pelatihan.
+
+C. KENAPA BUTUH DILAKUKAN PERINTAH INI (URGENSI & LATAR BELAKANG):
+   1. MEMANFAATKAN TRANSFER LEARNING: Melatih CNN dari nol (from scratch) membutuhkan ratusan ribu 
+      citra dan daya komputasi tinggi. Dengan memanfaatkan pre-trained model ImageNet, model telah 
+      memiliki filter deteksi fitur dasar (edge, corner, texture) yang matang.
+   2. ARSITEKTUR EFFICIENTNETB0 SEBAGAI INTI: EfficientNetB0 menggunakan compound scaling yang 
+      menyeimbangkan depth, width, dan image resolution, menghasilkan performa state-of-the-art 
+      dengan jumlah parameter yang jauh lebih hemat (hanya ~4.2 juta parameter) dibanding arsitektur 
+      tradisional seperti ResNet50 (~23.8 juta parameter).
+   3. PELATIHAN DUA TAHAP (TWO-STAGE TRAINING):
+      - Tahap 1 (Feature Extraction): Backbone pre-trained dibekukan (frozen). Hanya layer Dense 
+        klasifikasi baru yang dilatih dengan Learning Rate = 1e-3. Ini mencegah gradien awal yang 
+        acak merusak representasi visual pre-trained.
+      - Tahap 2 (Fine-Tuning): Membuka beberapa layer konvolusi teratas (unfreeze 30 layers) dengan 
+        Learning Rate sangat kecil (1e-5). Tujuannya agar filter konvolusi beradaptasi spesifik 
+        terhadap lesi kulit berbenjol khas penyakit LSD. Layer BatchNormalization tetap dibekukan 
+        agar estimasi mean dan variance tidak terdistorsi.
+   4. MEKANISME REGULARISASI & MONITORING OTOMATIS:
+      - ModelCheckpoint : Menyimpan model hanya jika val_loss mencapai nilai minimum baru.
+      - EarlyStopping   : Menghentikan proses latihan jika val_loss stagnan untuk mencegah overfitting.
+      - ReduceLROnPlateau: Menurunkan learning rate sebesar faktor 0.2 ketika model mengalami plateau.
+      - Regularisasi L2 (1e-4) dan Dropout (0.35) untuk menjamin ketahanan model.
+
+D. TUJUAN PERINTAH:
+   1. Membangun pipeline pelatihan transfer learning terstandarisasi untuk klasifikasi biner 
+      (Lumpy Skin vs Normal Skin).
+   2. Melatih model utama EfficientNetB0 (serta model pembanding MobileNetV2 dan ResNet50V2) 
+      secara adil (fair benchmark) dengan seed yang identik dan pembersihan memori (garbage collection) 
+      antar model.
+   3. Menghasilkan bobot model terbaik (.keras) yang siap digunakan pada tahap evaluasi dan inferensi web.
+
+E. OUTPUT / HASIL YANG DIHASILKAN:
+   1. File Model Checkpoint Terbaik di folder `models/`:
+      - `models/efficientnetb0_lumpy_best.keras` (Ukuran ~18.2 MB)
+      - `models/mobilenetv2_lumpy_best.keras`    (Ukuran ~11.1 MB)
+      - `models/resnet50v2_lumpy_best.keras`     (Ukuran ~93.6 MB)
+   2. Grafik Kurva Pelatihan:
+      - `models/efficientnetb0_training_curves.png`
+      - `models/mobilenetv2_training_curves.png`
+      - `models/resnet50v2_training_curves.png`
+      Menampilkan pergerakan Accuracy dan Loss pada tahap 1 dan tahap 2 secara transparan.
+   3. File `models/benchmark_summary.json` berisi catatan metrik validasi (val_loss, val_acc, val_auc) 
+      serta jumlah epoch aktual yang ditempuh.
+
+----------------------------------------------------------------------------------------------------
+4.3 RUN 3 : python 03_evaluate_test.py
+----------------------------------------------------------------------------------------------------
+A. PERINTAH:
+   python 03_evaluate_test.py
+
+B. KONDISI AWAL (PRASYARAT):
+   1. Seluruh bobot model (`*_lumpy_best.keras`) telah selesai dilatih dan tersimpan di `models/`.
+   2. Folder `dataset_split/test/` tersedia dan berisi 100% citra uji murni yang belum pernah 
+      dilihat sama sekali oleh model selama proses training maupun penyesuaian checkpoint.
+
+C. KENAPA BUTUH DILAKUKAN PERINTAH INI (URGENSI & LATAR BELAKANG):
+   1. PENGUJIAN DATA TIDAK TERCEMAR (UNBIASED GENERALIZATION): Evaluasi pada training set atau 
+      validation set dapat mengandung bias optimasi (karena validation set digunakan untuk early 
+      stopping). Performa sejati di dunia nyata hanya dapat diukur melalui holdout test set murni.
+   2. RESIKO FALSE NEGATIVE PADA KESEHATAN TERNAK: Pada kasus medis/veteriner, memprediksi sapi 
+      yang sakit LSD sebagai 'Normal' (False Negative) jauh lebih berbahaya daripada memprediksi 
+      sapi normal sebagai 'LSD' (False Positive), karena sapi berpenyakit yang tidak terisolasi 
+      akan menulari ratusan sapi lainnya. Oleh sebab itu, metrik Confusion Matrix, Recall/Sensitivitas, 
+      dan ROC-AUC sangat penting diuji secara matematis dan visual.
+   3. ANALISIS PERBANDINGAN MULTI-ASPEK (BENCHMARK): Penelitian ilmiah mewajibkan adanya justifikasi 
+      mengapa arsitektur EfficientNetB0 dipilih. Skrip ini membandingkan akurasi, F1-score, luas 
+      kurva ROC (AUC), jumlah parameter, ukuran file, hingga waktu latensi inferensi (milidetik).
+
+D. TUJUAN PERINTAH:
+   1. Melakukan inferensi batch pada subset Test independen untuk setiap model yang tersedia.
+   2. Menghitung matriks evaluasi standar machine learning:
+      - Confusion Matrix (True Positive, True Negative, False Positive, False Negative)
+      - Akurasi (Overall Accuracy)
+      - Precision, Recall (Sensitivitas), dan F1-Score per kelas maupun weighted average
+      - Kurva ROC (Receiver Operating Characteristic) dan nilai AUC
+      - Latensi inferensi rata-rata per citra (ms)
+   3. Membuat visualisasi saintifik beresolusi tinggi (300 DPI) baik secara individual per model 
+      maupun perbandingan komparatif berdampingan (side-by-side).
+   4. Menyimpan indeks kelas (`class_indices.json`) dan rekap benchmark ke format JSON standar 
+      agar dapat dibaca secara dinamis oleh backend website.
+
+E. OUTPUT / HASIL YANG DIHASILKAN:
+   1. File Rekapitulasi Data JSON di `models/`:
+      - `models/class_indices.json`              : Pemetaan label numerik ke teks (0: lumpy_skin, 1: normal_skin)
+      - `models/evaluation_metrics.json`         : Rekap metrik ringkas evaluasi uji
+      - `models/model_comparison_benchmark.json` : Data benchmark komprehensif seluruh model
+   2. Visualisasi Individual Model (untuk EfficientNetB0, MobileNetV2, dan ResNet50V2):
+      - `models/efficientnetb0_confusion_matrix.png`
+      - `models/efficientnetb0_roc_curve.png`
+      - `models/efficientnetb0_classification_report.png`
+   3. Visualisasi Komparatif Antar Arsitektur:
+      - `models/comparison_metrics_bar.png`         : Grafik batang perbandingan Accuracy, Precision, Recall, F1
+      - `models/comparison_roc_curves.png`          : Kurva multi-ROC yang menumpuk kurva ketiga model
+      - `models/comparison_confusion_matrices.png`  : Confusion matrix komparasi berdampingan
+
+----------------------------------------------------------------------------------------------------
+4.4 RUN 4 : uvicorn app:app --reload (atau python app.py)
+----------------------------------------------------------------------------------------------------
+A. PERINTAH:
+   uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+   (Atau cukup jalankan: python app.py)
+
+B. KONDISI AWAL (PRASYARAT):
+   1. Minimal file model utama `models/efficientnetb0_lumpy_best.keras` telah terbentuk.
+   2. File `models/class_indices.json` dan `models/model_comparison_benchmark.json` telah tersedia.
+   3. Template antarmuka web modern `templates/index.html` telah siap.
+   4. Pustaka web FastAPI, Uvicorn, dan python-multipart telah terpasang.
+
+C. KENAPA BUTUH DILAKUKAN PERINTAH INI (URGENSI & LATAR BELAKANG):
+   1. AKSESIBILITAS LAPANGAN: Model AI yang hanya berupa script console tidak dapat dimanfaatkan 
+      langsung oleh peternak, mantri hewan, maupun dinas peternakan di lapangan yang tidak memiliki 
+      keahlian coding.
+   2. SISTEM BERBASIS WEBSITE: Memungkinkan pengguna mengakses sistem diagnosa melalui peramban web 
+      dari perangkat apapun (laptop, tablet, atau smartphone) tanpa perlu instalasi rumit.
+   3. PENGAMBILAN KEPUTUSAN CEPAT: Memberikan probabilitas kepastian (confidence level), tingkat 
+      keparahan resiko, serta panduan protokol tindakan karantina darurat dalam hitungan milidetik 
+      setelah foto diunggah.
+   4. TRANSPARANSI MULTI-MODEL: Dokter atau peneliti dapat beralih antara model EfficientNetB0, 
+      MobileNetV2, atau ResNet50V2 langsung melalui antarmuka web untuk melihat perbandingan prediksi.
+
+D. TUJUAN PERINTAH:
+   1. Menginisialisasi web server asinkron berkecepatan tinggi menggunakan FastAPI dan Uvicorn.
+   2. Menyediakan endpoint API RESTful dan melayani antarmuka web interaktif:
+      - GET /         : Dashboard antarmuka web interaktif (Drag-and-drop file upload, preview, hasil)
+      - POST /predict : Endpoint pemrosesan citra, inferensi CNN, kalkulasi confidence, dan saran klinis
+      - GET /models   : Endpoint penyedia daftar model dan spesifikasi teknisnya
+      - GET /health   : Endpoint health check kesiapan memori dan model
+      - GET /docs     : Dokumentasi API interaktif berbasis OpenAPI / Swagger UI
+   3. Menerapkan in-memory singleton model caching agar inferensi berlangsung instan tanpa reload model.
+
+E. OUTPUT / HASIL YANG DIHASILKAN:
+   1. Server aktif pada URL lokal: http://127.0.0.1:8000
+   2. Antarmuka web modern bertema Glassmorphism Hijau Klinis / Veteriner dengan fitur:
+      - Area drag-and-drop foto sapi interaktif
+      - Selector arsitektur model (EfficientNetB0, MobileNetV2, ResNet50V2)
+      - Kartu hasil diagnosa: Status (LSD Positif / Normal Sehat), Confidence Bar (%), Latensi (ms)
+      - Rekomendasi tindakan klinis veteriner (Isolasi ternak, disinfeksi kandang, hubungi dokter hewan)
+      - Panel metrik benchmark arsitektur interaktif langsung di halaman web
+
+====================================================================================================
+5. HASIL BENCHMARK KOMPARATIF & JUSTIFIKASI EFFICIENTNETB0
+====================================================================================================
+Berdasarkan pengujian empiris pada Holdout Test Set murni (103 citra uji murni):
+
++-------------------+------------+-----------+--------+----------+---------+------------+------------+
+| Arsitektur Model  | Test Acc   | Precision | Recall | F1-Score | ROC-AUC | Param (M)  | Ukuran File|
++-------------------+------------+-----------+--------+----------+---------+------------+------------+
+| EfficientNetB0    |   87.38%   |   87.21%  | 87.38% |  87.21%  | 0.9615  |   4.22 M   |  18.2 MB   |
+| ResNet50V2        |   86.41%   |   86.21%  | 86.41% |  86.16%  | 0.9351  |  23.84 M   |  93.6 MB   |
+| MobileNetV2       |   82.52%   |   85.81%  | 82.52% |  83.05%  | 0.9286  |   2.43 M   |  11.1 MB   |
++-------------------+------------+-----------+--------+----------+---------+------------+------------+
+
+ANALISIS & ALASAN PEMILIHAN EFFICIENTNETB0 SEBAGAI MODEL UTAMA:
+1. NILAI DISKRIMINASI TERTINGGI (ROC-AUC 0.9615):
+   EfficientNetB0 mencatatkan nilai Area Under ROC Curve (AUC) tertinggi, yaitu 0.9615 (mendekati 1.0). 
+   Hal ini membuktikan kemampuan separasi fitur visual lesi benjolan kulit sapi yang paling superior 
+   dan konsisten pada berbagai ambang batas klasifikasi (threshold).
+2. AKURASI & RECALL TERTINGGI (87.38%):
+   Mencapai akurasi dan recall terbaik di antara seluruh kandidat model, meminimalkan resiko kesalahan 
+   diagnosis pada ternak sapi di lapangan.
+3. EFISIENSI PARAMETER YANG LUAR BIASA:
+   Dengan hanya 4.22 juta parameter (hampir 6x lebih ringkas daripada ResNet50V2 yang berukuran 
+   23.84 juta parameter), EfficientNetB0 memberikan akurasi yang lebih tinggi dengan kebutuhan memori 
+   dan komputasi yang sangat hemat, menjadikannya pilihan paling ideal untuk deployment website.
+
+====================================================================================================
+6. PANDUAN REPRODUKSI SISTEM (STEP-BY-STEP REPRODUCTION)
+====================================================================================================
+Untuk menjalankan ulang keseluruhan penelitian dari tahap nol hingga aplikasi web aktif:
+
+Langkah 1: Memasang Dependensi Pustaka
+----------------------------------------------------------------------------------------------------
+Pastikan berada di folder proyek: c:\Lumpy_Skin_Images_Dataset_v2
+Buka PowerShell atau Command Prompt, lalu jalankan:
+> pip install -r requirements.txt
+
+Langkah 2: Menjalankan Data Splitting & Targeted Augmentation
+----------------------------------------------------------------------------------------------------
+> python 01_split_and_augment.py
+Periksa folder `dataset_split/` yang terbentuk untuk memastikan pembagian 80:10:10 dan 1:1 Train set.
+
+Langkah 3: Melatih Model Utama (EfficientNetB0) & Pembanding
+----------------------------------------------------------------------------------------------------
+Opsi A - Melatih model utama saja:
+> python 02_train_comparison_models.py --arch efficientnetb0 --epochs_p1 10 --epochs_p2 8
+
+Opsi B - Melatih semua model untuk benchmark komparasi:
+> python 02_train_comparison_models.py --arch all --epochs_p1 10 --epochs_p2 8
+
+Langkah 4: Melakukan Evaluasi Pengujian & Menghasilkan Visualisasi
+----------------------------------------------------------------------------------------------------
+> python 03_evaluate_test.py
+Periksa grafik dan file JSON yang telah diperbarui di dalam folder `models/`.
+
+Langkah 5: Menjalankan Aplikasi Web Klasifikasi LSD
+----------------------------------------------------------------------------------------------------
+> uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+Atau:
+> python app.py
+
+Buka peramban (browser) dan akses:
+- Dashboard Web : http://127.0.0.1:8000
+- Dokumentasi API : http://127.0.0.1:8000/docs
+
+====================================================================================================
+7. KESIMPULAN ALUR PENELITIAN
+====================================================================================================
+Alur sistem penelitian ini telah dirancang secara sistematis, ketat, dan metodologis:
+1. Menjamin validitas ilmiah dengan pemisahan dataset sebelum augmentasi (Zero Data Leakage).
+2. Mengatasi keterbatasan data medis veteriner melalui Transfer Learning dua tahap dengan 
+   pembekuan BatchNormalization yang stabil.
+3. Membuktikan keunggulan EfficientNetB0 secara kuantitatif melalui benchmark komparasi menyeluruh.
+4. Menghubungkan riset deep learning teoritis menjadi produk terapan praktis yang siap digunakan 
+   oleh masyarakat peternak melalui antarmuka web interaktif FastAPI.
+
+====================================================================================================
+Dokumentasi ini dibuat secara resmi untuk mendukung penulisan naskah skripsi, jurnal ilmiah, 
+serta panduan operasional perangkat lunak.
+====================================================================================================
